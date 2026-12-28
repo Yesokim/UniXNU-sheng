@@ -10,14 +10,15 @@ PACKAGE = ROOT / 'package'
 
 
 def main() -> None:
-    # Verify A1 invariant in board.toml: device-level aks-sls=3 stays intact on both base and macOS 27.3 override,
+    # Verify board.toml: base (iPadOS) keeps aks-sls=3; the macOS 27.3 override omits it and keeps aks-keybag=0,
     # and kernel_args remains within the 1000-byte bootloader limit.
     board = tomllib.loads((ROOT / 'board.toml').read_text())
     base_tokens = board['payload']['kernel_args']
     macos_tokens = board['os_overrides']['macos-27.3-26C5035r']['payload']['kernel_args']
     macos_joined = ' '.join(macos_tokens)
     assert 'aks=1' in base_tokens and 'aks-sls=3' in base_tokens, base_tokens
-    assert 'aks=1' in macos_tokens and 'aks-sls=3' in macos_tokens, macos_tokens
+    assert 'aks=1' in macos_tokens and 'aks-keybag=0' in macos_tokens, macos_tokens
+    assert not any(t.startswith('aks-sls=') for t in macos_tokens), macos_tokens
     assert 'acm_fastsim' not in macos_joined, macos_joined
     assert len(macos_joined.encode('utf-8')) <= 1000, len(macos_joined.encode('utf-8'))
 
